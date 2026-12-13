@@ -40,6 +40,9 @@
     }
   </script>
 
+  <!-- Chart.js للرسوم البيانية التفاعلية -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
   <style>
     :root {
       color-scheme: dark;
@@ -91,6 +94,19 @@
       border-color: rgba(212, 175, 55, 0.45);
       color: #f3d27a;
     }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .tab-animate {
+      animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-gold/30 selection:text-gold-light">
@@ -119,7 +135,7 @@
       </div>
     </header>
 
-    <!-- قسم الملخص التنفيذي (Hero & KPIs) -->
+    <!-- قسم الملخص التنفيذي (Hero & KPIs + شريط تقدم الموسم) -->
     <section class="glass-card rounded-3xl p-6 sm:p-8 mb-6 relative overflow-hidden">
       <div class="absolute -left-20 -top-28 w-72 h-72 rounded-full border border-gold/10 pointer-events-none"></div>
       <div class="absolute -left-10 -top-16 w-52 h-52 rounded-full border border-gold/10 pointer-events-none"></div>
@@ -156,9 +172,20 @@
           </div>
         </div>
       </div>
+
+      <!-- 4. شريط التقدم العام للموسم -->
+      <div class="mt-6 pt-5 border-t border-borderDark/80 relative z-10">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-bold text-zinc-200">تقدم الموسم التنافسي</span>
+          <span id="seasonProgressText" class="text-xs font-semibold text-gold num">0% من الموسم مكتمل · 0 من 16 جولة معتمدة</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-obsidian border border-borderDark overflow-hidden">
+          <div id="seasonProgressBar" class="h-full rounded-full bg-gradient-to-l from-gold-light via-gold to-gold-dark transition-all duration-700" style="width: 0%"></div>
+        </div>
+      </div>
     </section>
 
-    <!-- شريط التبويبات الرئيسية (واجهة عرض نظيفة 100%) -->
+    <!-- شريط التبويبات الرئيسية -->
     <nav class="flex items-center gap-2 overflow-x-auto pb-2 mb-6 no-scrollbar" aria-label="أقسام المنصة">
       <button onclick="switchTab('leaderboard')" id="tab-btn-leaderboard" class="tab-btn tab-active px-4 py-2.5 rounded-xl border border-borderDark bg-surface text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2">
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
@@ -181,6 +208,13 @@
         <span>ملف اللاعبين</span>
       </button>
 
+      <button onclick="switchTab('charts')" id="tab-btn-charts" class="tab-btn px-4 py-2.5 rounded-xl border border-borderDark bg-surface text-zinc-400 hover:text-white text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 14.25v2.25m3-4.5v4.5m3-6.75v6.75m3-9v9M6 20.25h12A2.25 2.25 0 0020.25 18V6A2.25 2.25 0 0018 3.75H6A2.25 2.25 0 003.75 6v12A2.25 2.25 0 006 20.25z" />
+        </svg>
+        <span>الرسوم البيانية</span>
+      </button>
+
       <button onclick="switchTab('records')" id="tab-btn-records" class="tab-btn px-4 py-2.5 rounded-xl border border-borderDark bg-surface text-zinc-400 hover:text-white text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2">
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
           <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0" />
@@ -192,7 +226,7 @@
     <!-- ========================================================= -->
     <!-- التبويب الأول: لوحة النتائج (Leaderboard)                 -->
     <!-- ========================================================= -->
-    <section id="view-leaderboard" class="space-y-6">
+    <section id="view-leaderboard" class="space-y-6 tab-animate">
       <div class="glass-card rounded-2xl p-5 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
@@ -224,32 +258,48 @@
     <!-- ========================================================= -->
     <!-- التبويب الثاني: سجل الجولات (Rounds Center)               -->
     <!-- ========================================================= -->
-    <section id="view-rounds" class="hidden space-y-6">
-      <div class="glass-card rounded-2xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+    <section id="view-rounds" class="hidden space-y-6 tab-animate">
+      <!-- شريط التبديل بين: نتائج كل جولة لحالها vs تطور الترتيب التراكمي -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h3 class="text-lg font-bold text-white">سجل الجولات</h3>
-          <p class="text-xs text-zinc-400 mt-0.5">استعراض تفاصيل الخطوات والمتوسط اليومي والنقاط المكتسبة في كل أسبوع</p>
+          <p class="text-xs text-zinc-400 mt-0.5">اختر طريقة العرض: نتائج كل أسبوع بشكل مستقل أو تطور الترتيب التراكمي</p>
         </div>
 
-        <div class="flex items-center gap-2 bg-obsidian p-1.5 rounded-xl border border-borderDark">
-          <button onclick="setRoundFilter('all')" id="filter-all" class="round-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gold/15 text-gold-light border border-gold/30 transition">الكل (16)</button>
-          <button onclick="setRoundFilter('approved')" id="filter-approved" class="round-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition">المعتمدة</button>
-          <button onclick="setRoundFilter('pending')" id="filter-pending" class="round-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition">قيد الانتظار</button>
+        <div class="grid grid-cols-2 sm:flex items-center gap-2 bg-obsidian p-1.5 rounded-xl border border-borderDark">
+          <button onclick="setRoundsSubView('individual')" id="subview-btn-individual" class="px-4 py-2 rounded-lg text-xs font-bold bg-gold text-obsidian shadow transition whitespace-nowrap">
+            كل جولة لحالها
+          </button>
+          <button onclick="setRoundsSubView('progression')" id="subview-btn-progression" class="px-4 py-2 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition whitespace-nowrap">
+            التطور التراكمي
+          </button>
         </div>
       </div>
 
-      <div id="roundsGridContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+      <!-- العرض الفرعي 1: نتائج كل جولة بشكل منفصل -->
+      <div id="rounds-subview-individual" class="space-y-5">
+        <div id="roundsGridContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+      </div>
+
+      <!-- العرض الفرعي 2: تطور الترتيب التراكمي للجولات السابقة -->
+      <div id="rounds-subview-progression" class="hidden glass-card rounded-2xl p-5 sm:p-6">
+        <div class="mb-5">
+          <h4 class="text-base font-bold text-white">تطور الترتيب التراكمي للجولات المعتمدة</h4>
+          <p class="text-xs text-zinc-400 mt-0.5">جدول الترتيب الإجمالي بعد اعتماد كل جولة بشكل تراكمي (باستثناء الجولة الأخيرة المعروضة في لوحة النتائج)</p>
+        </div>
+        <div id="cumulativeStandingsProgressionGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
     </section>
 
     <!-- ========================================================= -->
     <!-- التبويب الثالث: ملف اللاعبين (تحليل مفصل لكل لاعب)        -->
     <!-- ========================================================= -->
-    <section id="view-players" class="hidden space-y-6">
+    <section id="view-players" class="hidden space-y-6 tab-animate">
       <div class="glass-card rounded-2xl p-5 sm:p-6">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-borderDark">
           <div>
             <h3 class="text-lg font-bold text-white">ملف اللاعبين</h3>
-            <p class="text-xs text-zinc-400 mt-0.5">اختر المتسابق لاستعراض بطاقته الإحصائية الكاملة، تحليلات الأداء، والمسافة المقطوعة</p>
+            <p class="text-xs text-zinc-400 mt-0.5">اختر المتسابق لاستعراض بطاقته الإحصائية الكاملة، أوسمة الإنجاز، والمسافة المقطوعة</p>
           </div>
 
           <div id="playerQuickPills" class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0"></div>
@@ -260,25 +310,55 @@
     </section>
 
     <!-- ========================================================= -->
-    <!-- التبويب الرابع: الأرقام القياسية والنسب والفوارق          -->
+    <!-- التبويب الرابع: الرسوم البيانية التفاعلية (Charts)        -->
     <!-- ========================================================= -->
-    <section id="view-records" class="hidden space-y-6">
-      <div class="glass-card rounded-2xl p-5 sm:p-6">
-        <div class="mb-5">
-          <h3 class="text-lg font-bold text-white">سجل كسر الحواجز التراكمية</h3>
-          <p class="text-xs text-zinc-400 mt-0.5">أول متسابق يصل إلى كل محطة تراكمية من الخطوات عبر الجولات المعتمدة</p>
+    <section id="view-charts" class="hidden space-y-6 tab-animate">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-card rounded-2xl p-5 sm:p-6">
+          <div class="mb-4">
+            <h3 class="text-base sm:text-lg font-bold text-white">سباق النقاط التراكمية عبر الجولات</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">تطور رصيد النقاط الإجمالي لكل متسابق بعد كل جولة معتمدة</p>
+          </div>
+          <div class="relative h-72 sm:h-80 w-full">
+            <canvas id="cumulativePointsChart"></canvas>
+          </div>
         </div>
-        <div id="milestonesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+        <!-- الرسم البياني 2: تطور الخطوات التراكمية -->
+        <div class="glass-card rounded-2xl p-5 sm:p-6">
+          <div class="mb-4">
+            <h3 class="text-base sm:text-lg font-bold text-white">منحنى الخطوات التراكمية</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">تصاعد مجموع الخطوات الكلي لكل متسابق نحو حاجز المليون</p>
+          </div>
+          <div class="relative h-72 sm:h-80 w-full">
+            <canvas id="cumulativeStepsChart"></canvas>
+          </div>
+        </div>
+
+        <!-- الرسم البياني 3: مقارنة الخطوات الأسبوعية لكل جولة -->
+        <div class="glass-card rounded-2xl p-5 sm:p-6">
+          <div class="mb-4">
+            <h3 class="text-base sm:text-lg font-bold text-white">أداء الخطوات الأسبوعية في كل جولة</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">مقارنة مباشرة لعدد الخطوات المسجلة أسبوعياً بين المتسابقين</p>
+          </div>
+          <div class="relative h-72 sm:h-80 w-full">
+            <canvas id="weeklyStepsBarChart"></canvas>
+          </div>
+        </div>
+
+        <!-- الرسم البياني 4: حصة المتسابقين من إجمالي خطوات الدوري -->
+        <div class="glass-card rounded-2xl p-5 sm:p-6">
+          <div class="mb-4">
+            <h3 class="text-base sm:text-lg font-bold text-white">توزيع حصة الخطوات الإجمالية</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">النسبة المئوية لمساهمة كل متسابق في مجموع خطوات البطولة</p>
+          </div>
+          <div class="relative h-72 sm:h-80 w-full flex items-center justify-center">
+            <canvas id="stepsShareDoughnutChart"></canvas>
+          </div>
+        </div>
       </div>
 
-      <div class="glass-card rounded-2xl p-5 sm:p-6">
-        <div class="mb-5">
-          <h3 class="text-lg font-bold text-white">الأرقام القياسية والمنصات</h3>
-          <p class="text-xs text-zinc-400 mt-0.5">أبرز الإنجازات الفردية والأسبوعية المسجلة في الدوري</p>
-        </div>
-        <div id="extremeRecordsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-      </div>
-
+      <!-- جدول النسب المئوية والفوارق التنافسية (منقول إلى الرسوم البيانية) -->
       <div class="glass-card rounded-2xl p-5 sm:p-6">
         <div class="mb-5">
           <h3 class="text-lg font-bold text-white">النسب المئوية والفوارق التنافسية</h3>
@@ -299,6 +379,27 @@
             <tbody id="analyticsComparisonBody" class="text-xs sm:text-sm"></tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- التبويب الخامس: الأرقام القياسية وكسر الحواجز            -->
+    <!-- ========================================================= -->
+    <section id="view-records" class="hidden space-y-6 tab-animate">
+      <div class="glass-card rounded-2xl p-5 sm:p-6">
+        <div class="mb-5">
+          <h3 class="text-lg font-bold text-white">سجل كسر الحواجز التراكمية</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">أول متسابق يصل إلى كل محطة تراكمية من 100 ألف وحتى المليون خطوة</p>
+        </div>
+        <div id="milestonesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 sm:p-6">
+        <div class="mb-5">
+          <h3 class="text-lg font-bold text-white">الأرقام القياسية والمنصات</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">أعلى الأرقام المسجلة مصنفة حسب الأداء الفردي، تقلبات الجولات، وحصيلة الدوري</p>
+        </div>
+        <div id="extremeRecordsCategorizedContainer" class="space-y-6"></div>
       </div>
     </section>
 
@@ -334,15 +435,15 @@
     // [منطقة تحديث النتائج الأسبوعية] — عدّل هنا فقط والموقع يحسب كل شيء تلقائياً!
     // =========================================================================
     const LAST_UPDATE_TIME = "الاحد، 13 ديسمبر 2026 - الساعة 12:30 ص";
-    const LAST_UPDATE_NOTE = " إعتماد الجولة الرابعة ";
+    const LAST_UPDATE_NOTE = "إعتماد الجولة الرابعة";
 
     const WEEKLY_STEPS_DATA = {
       1: { Firas: 64977, Ziad: 51724, Khalid: 43758, Hatem: 39362, Yazan: 35712, Marwan: 10469 },
       2: { Firas: 44661, Hatem: 43184, Ziad: 42856, Yazan: 41812, Khalid: 28435, Marwan: 19291 },
       3: { Khalid: 78542, Ziad: 51608, Firas: 37445, Yazan: 32955, Hatem: 11298, Marwan: 8511 },
       4: { Khalid: 84704, Ziad: 43165, Yazan: 40170, Firas: 39664, Hatem: 27276, Marwan: 14145 }
-      // لإضافة الأسبوع الرابع، ضع فاصلة (,) في نهاية السطر السابق ثم أضف:
-      // ,4: { Khalid: 0, Firas: 0, Ziad: 0, Hatem: 0, Yazan: 0, Marwan: 0 }
+      // لإضافة الأسبوع الخامس، ضع فاصلة (,) في نهاية السطر السابق ثم أضف:
+      // ,5: { Khalid: 0, Firas: 0, Ziad: 0, Hatem: 0, Yazan: 0, Marwan: 0 }
     };
 
     // =========================================================================
@@ -356,12 +457,12 @@
     ];
 
     const PLAYERS = [
-      { id: "Khalid", label: "خالد" },
-      { id: "Firas",  label: "فراس" },
-      { id: "Ziad",   label: "زياد" },
-      { id: "Hatem",  label: "حاتم" },
-      { id: "Yazan",  label: "يزن" },
-      { id: "Marwan", label: "مروان" }
+      { id: "Khalid", label: "خالد", color: "#d4af37" },
+      { id: "Firas",  label: "فراس", color: "#34d399" },
+      { id: "Ziad",   label: "زياد", color: "#60a5fa" },
+      { id: "Hatem",  label: "حاتم", color: "#f87171" },
+      { id: "Yazan",  label: "يزن",  color: "#c084fc" },
+      { id: "Marwan", label: "مروان", color: "#fb923c" }
     ];
 
     const ROUNDS = [];
@@ -373,7 +474,6 @@
       ROUNDS.push({ id: i + 1, start: s, end: e, days: 7 });
     }
 
-    // بناء بيانات الجولات تلقائياً من WEEKLY_STEPS_DATA
     const leagueData = {
       results: {},
       approved: {},
@@ -392,13 +492,17 @@
 
     let sessionState = {
       activeTab: "leaderboard",
+      roundsSubView: "individual",
       roundFilter: "all",
       selectedPlayerId: "Firas"
     };
 
-    // =========================================================================
+    let chartInstances = {};
+    let playerChartInstances = {};
+
+    // =========================================================
     // الأدوات المساعدة وحسابات النقاط والترتيب التلقائي
-    // =========================================================================
+    // =========================================================
     function formatDateAr(dateObj) {
       return `${dateObj.getDate()} ${MONTHS_AR[dateObj.getMonth()]}`;
     }
@@ -451,16 +555,16 @@
       return items;
     }
 
-    function computeOverallStandings() {
-      const approvedRounds = getApprovedRoundsList();
-      const totalApprovedDays = approvedRounds.reduce((sum, r) => sum + r.days, 0);
+    function computeStandingsUpToRound(maxRoundId) {
+      const targetRounds = getApprovedRoundsList().filter(r => r.id <= maxRoundId);
+      const totalApprovedDays = targetRounds.reduce((sum, r) => sum + r.days, 0);
 
       const standings = PLAYERS.map((p, idx) => {
         let totalSteps = 0;
         let totalPoints = 0;
         let firstPlaceCount = 0;
 
-        approvedRounds.forEach(r => {
+        targetRounds.forEach(r => {
           const roundRows = computeRoundRows(r.id);
           const pRow = roundRows.find(x => x.id === p.id);
           const steps = pRow ? pRow.steps : 0;
@@ -486,14 +590,35 @@
       return standings.map((row, index) => ({ ...row, rank: index + 1 }));
     }
 
+    function computeOverallStandings() {
+      const approvedRounds = getApprovedRoundsList();
+      const maxId = approvedRounds.length ? approvedRounds[approvedRounds.length - 1].id : 0;
+      return computeStandingsUpToRound(maxId);
+    }
+
     function renderLastSavedFooter() {
       const displayEl = document.getElementById("lastSavedTimestampDisplay");
       if (!displayEl) return;
+      if (leagueData.lastSavedText) {
+        displayEl.innerHTML = `<span class="text-gold">${leagueData.lastSavedText}</span> <span class="text-zinc-400 font-normal">(${leagueData.lastActionLabel})</span>`;
+      } else {
+        displayEl.textContent = "لم يتم اعتماد أي تحديثات بعد";
+      }
+    }
 
-      const actionTag = leagueData.lastActionLabel
-        ? `<span class="text-gold font-semibold mr-2">(${leagueData.lastActionLabel})</span>`
-        : "";
-      displayEl.innerHTML = `<span class="text-zinc-100">${leagueData.lastSavedText}</span> ${actionTag}`;
+    // 11. عدّاد تصاعدي ناعم للأرقام
+    function animateValue(el, targetVal, suffix = "", duration = 650) {
+      if (!el) return;
+      const startTime = performance.now();
+      function update(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = Math.round(targetVal * eased);
+        el.textContent = current.toLocaleString("en-US") + suffix;
+        if (progress < 1) requestAnimationFrame(update);
+      }
+      requestAnimationFrame(update);
     }
 
     // =========================================================
@@ -501,13 +626,16 @@
     // =========================================================
     window.switchTab = function(tabName) {
       sessionState.activeTab = tabName;
-      const tabs = ["leaderboard", "rounds", "players", "records"];
+      const tabs = ["leaderboard", "rounds", "players", "charts", "records"];
       tabs.forEach(t => {
         const viewEl = document.getElementById(`view-${t}`);
         const btnEl = document.getElementById(`tab-btn-${t}`);
         if (!viewEl || !btnEl) return;
         if (t === tabName) {
           viewEl.classList.remove("hidden");
+          viewEl.classList.remove("tab-animate");
+          void viewEl.offsetWidth;
+          viewEl.classList.add("tab-animate");
           btnEl.classList.add("tab-active");
           btnEl.classList.remove("text-zinc-400");
         } else {
@@ -516,6 +644,12 @@
           btnEl.classList.add("text-zinc-400");
         }
       });
+
+      if (tabName === "charts") {
+        renderCharts();
+      } else if (tabName === "players") {
+        renderPlayersSummary();
+      }
     };
 
     function renderKPIs() {
@@ -536,15 +670,26 @@
         roundSubEl.textContent = "انتهت الجولات الـ 16";
         remEl.textContent = "0";
       } else {
-        roundEl.textContent = curRound;
+        animateValue(roundEl, curRound);
         roundSubEl.textContent = `من أصل 16 جولة`;
-        remEl.textContent = Math.max(0, 16 - curRound);
+        animateValue(remEl, Math.max(0, 16 - curRound));
+      }
+
+      // 4. تحديث شريط التقدم العام للموسم
+      const approvedCount = getApprovedRoundsList().length;
+      const pct = Math.round((approvedCount / 16) * 100);
+      const progressBar = document.getElementById("seasonProgressBar");
+      const progressText = document.getElementById("seasonProgressText");
+      if (progressBar) progressBar.style.width = `${pct}%`;
+      if (progressText) {
+        progressText.textContent = `${pct}% من الموسم مكتمل · ${approvedCount} من 16 جولة معتمدة`;
       }
     }
 
     function renderLeaderboard() {
       const standings = computeOverallStandings();
-      const approvedCount = getApprovedRoundsList().length;
+      const approvedRounds = getApprovedRoundsList();
+      const approvedCount = approvedRounds.length;
       document.getElementById("approvedRoundsCounter").textContent = `${approvedCount} / 16 جولة معتمدة`;
 
       const tbody = document.getElementById("overallLeaderboardBody");
@@ -571,11 +716,90 @@
           </tr>
         `;
       }).join("");
+
+      // تطور الترتيب التراكمي في سجل الجولات (باستثناء الجولة الأخيرة المعروضة في لوحة النتائج)
+      const progressionGrid = document.getElementById("cumulativeStandingsProgressionGrid");
+      if (progressionGrid) {
+        const pastRoundsOnly = approvedRounds.slice(0, -1);
+        if (pastRoundsOnly.length === 0) {
+          progressionGrid.innerHTML = `<div class="col-span-full text-center text-xs text-zinc-400 py-8">تظهر هنا جداول التطور التراكمي للجولات السابقة فور اعتماد أكثر من جولة</div>`;
+        } else {
+          progressionGrid.innerHTML = pastRoundsOnly.map(r => {
+            const cumStandings = computeStandingsUpToRound(r.id);
+            const rangeLabel = r.id === 1 ? "الجولة 1" : `الجولات 1 — ${r.id}`;
+            const subLabel = r.id === 1 ? "الترتيب بعد الجولة الأولى" : `الترتيب التراكمي بعد الجولة ${r.id}`;
+
+            return `
+              <div class="rounded-2xl bg-obsidian/85 border border-borderDark hover:border-gold/35 transition p-4 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-borderDark/80">
+                    <div>
+                      <h4 class="text-sm font-bold text-white">${rangeLabel}</h4>
+                      <p class="text-[11px] text-zinc-400 mt-0.5">${subLabel}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gold/15 text-gold border border-gold/30 num">
+                      ${r.id} / 16
+                    </span>
+                  </div>
+
+                  <table class="w-full text-right border-separate border-spacing-y-1">
+                    <thead>
+                      <tr class="text-[10px] font-semibold text-zinc-500">
+                        <th class="py-1 px-1.5 w-8">#</th>
+                        <th class="py-1 px-1.5">المتسابق</th>
+                        <th class="py-1 px-1.5 text-left">النقاط</th>
+                        <th class="py-1 px-1.5 text-left">الخطوات</th>
+                        <th class="py-1 px-1.5 text-left">متوسط اليوم</th>
+                      </tr>
+                    </thead>
+                    <tbody class="text-xs">
+                      ${cumStandings.map(item => {
+                        const isFirst = item.rank === 1 && item.points > 0;
+                        return `
+                          <tr class="${isFirst ? 'bg-gold/10' : 'bg-surfaceLight/60'}">
+                            <td class="py-1.5 px-1.5 rounded-r-lg font-bold ${isFirst ? 'text-gold' : 'text-zinc-400'} num">${item.rank}</td>
+                            <td class="py-1.5 px-1.5 font-semibold ${isFirst ? 'text-white' : 'text-zinc-200'}">${item.name}</td>
+                            <td class="py-1.5 px-1.5 text-left font-bold text-gold num">${item.points.toLocaleString("en-US", { maximumFractionDigits: 2 })}</td>
+                            <td class="py-1.5 px-1.5 text-left text-zinc-300 num">${item.steps.toLocaleString("en-US")}</td>
+                            <td class="py-1.5 px-1.5 rounded-l-lg text-left text-zinc-400 num">${Math.round(item.dailyAvg).toLocaleString("en-US")}</td>
+                          </tr>
+                        `;
+                      }).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+      }
     }
 
     // =========================================================
     // سجل الجولات
     // =========================================================
+    window.setRoundsSubView = function(subView) {
+      sessionState.roundsSubView = subView;
+      const indEl = document.getElementById("rounds-subview-individual");
+      const progEl = document.getElementById("rounds-subview-progression");
+      const btnInd = document.getElementById("subview-btn-individual");
+      const btnProg = document.getElementById("subview-btn-progression");
+
+      if (!indEl || !progEl || !btnInd || !btnProg) return;
+
+      if (subView === "individual") {
+        indEl.classList.remove("hidden");
+        progEl.classList.add("hidden");
+        btnInd.className = "px-4 py-2 rounded-lg text-xs font-bold bg-gold text-obsidian shadow transition whitespace-nowrap";
+        btnProg.className = "px-4 py-2 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition whitespace-nowrap";
+      } else {
+        indEl.classList.add("hidden");
+        progEl.classList.remove("hidden");
+        btnProg.className = "px-4 py-2 rounded-lg text-xs font-bold bg-gold text-obsidian shadow transition whitespace-nowrap";
+        btnInd.className = "px-4 py-2 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition whitespace-nowrap";
+      }
+    };
+
     window.setRoundFilter = function(filter) {
       sessionState.roundFilter = filter;
       document.querySelectorAll(".round-filter-btn").forEach(btn => {
@@ -657,7 +881,7 @@
     }
 
     // =========================================================
-    // ملف اللاعبين (تحليل مفصل لكل لاعب)
+    // ملف اللاعبين + أوسمة الإنجاز + المقارنة المباشرة (وجهاً لوجه)
     // =========================================================
     window.selectPlayerProfile = function(playerId) {
       sessionState.selectedPlayerId = playerId;
@@ -708,6 +932,7 @@
       let wins = 0;
       let podiums = 0;
       let weeksOver50k = 0;
+      let maxPositiveJump = 0;
       let roundHistory = [];
       let prevRoundSteps = null;
 
@@ -729,6 +954,9 @@
           if (pRow.steps >= 50000) weeksOver50k++;
 
           const deltaFromPrev = prevRoundSteps !== null ? pRow.steps - prevRoundSteps : null;
+          if (deltaFromPrev !== null && deltaFromPrev > maxPositiveJump) {
+            maxPositiveJump = deltaFromPrev;
+          }
           prevRoundSteps = pRow.steps;
 
           roundHistory.push({
@@ -752,7 +980,7 @@
       const estCalories = Math.round(s.steps * 0.045);
       const consistencySpread = (approvedRounds.length >= 2 && worstSteps !== Infinity) ? (bestSteps - worstSteps) : null;
 
-      const milestones = [100000, 250000, 500000, 1000000];
+      const milestones = [100000, 200000, 300000, 400000, 500000, 600000, 700000, 800000, 900000, 1000000];
       const nextMilestone = milestones.find(m => s.steps < m) || 1000000;
       const prevMilestone = [...milestones].reverse().find(m => s.steps >= m) || 0;
       const milestoneProgressPct = Math.min(100, Math.max(0, ((s.steps - prevMilestone) / (nextMilestone - prevMilestone)) * 100)).toFixed(0);
@@ -763,7 +991,7 @@
       else if (stepsDiff === 0 && s.steps > 0) playerArchetype = "صاحب أعلى رصيد خطوات";
       else if (weeksOver50k >= 2) playerArchetype = "ماكينة خطوات (نادي الـ 50 ألف)";
       else if (podiums === approvedRounds.length && approvedRounds.length > 0) playerArchetype = "ثابت على منصات التتويج";
-      else if (roundHistory.length >= 2 && (roundHistory[roundHistory.length - 1].deltaFromPrev || 0) > 15000) playerArchetype = "صاحب قفزات نوعية";
+      else if (maxPositiveJump > 15000) playerArchetype = "صاحب قفزات نوعية";
 
       const rankBadgeClass = s.rank === 1 && s.points > 0
         ? "bg-gradient-to-br from-gold-light to-gold-dark text-obsidian font-extrabold shadow-lg"
@@ -848,9 +1076,9 @@
             </div>
 
             <div class="rounded-2xl bg-obsidian/80 border border-borderDark p-4">
-              <div class="text-[11px] text-zinc-400">مؤشر الثبات والأسابيع القوية</div>
-              <div class="text-lg font-bold text-white mt-1 num">${weeksOver50k} أسبوع +50K</div>
-              <div class="text-[11px] text-zinc-400 mt-1 num">${consistencySpread !== null ? `تذبذب المستوى: ${consistencySpread.toLocaleString("en-US")} خطوة` : "تتطلب جولتين فأكثر"}</div>
+              <div class="text-[11px] text-zinc-400">مؤشر الثبات والتذبذب</div>
+              <div class="text-lg font-bold text-white mt-1 num">${consistencySpread !== null ? consistencySpread.toLocaleString("en-US") : "—"}</div>
+              <div class="text-[11px] text-zinc-400 mt-1 num">${consistencySpread !== null ? "فارق الخطوات بين أعلى وأقل جولة" : "يتطلب جولتين معتمدتين"}</div>
             </div>
           </div>
 
@@ -865,6 +1093,17 @@
             </div>
             <div class="w-full h-2.5 rounded-full bg-surfaceLight overflow-hidden border border-borderDark">
               <div class="h-full rounded-full bg-gradient-to-l from-gold-light to-gold transition-all duration-500" style="width: ${milestoneProgressPct}%"></div>
+            </div>
+          </div>
+
+          <!-- الرسم البياني الفردي للاعب -->
+          <div class="rounded-2xl bg-obsidian/80 border border-borderDark p-4 sm:p-5">
+            <div class="mb-3">
+              <h5 class="text-sm font-bold text-white">أداء الخطوات الأسبوعية لـ ${s.name} مقارنة بمتوسط الدوري</h5>
+              <p class="text-[11px] text-zinc-400 mt-0.5">خطوات اللاعب في كل جولة مقابل متوسط خطوات المجموعة</p>
+            </div>
+            <div class="relative h-64 sm:h-72 w-full">
+              <canvas id="playerStepsCompareChart"></canvas>
             </div>
           </div>
 
@@ -924,6 +1163,263 @@
           </div>
         </div>
       `;
+
+      renderPlayerIndividualCharts(s, roundHistory);
+    }
+
+    function renderPlayerIndividualCharts(playerObj, roundHistory) {
+      if (typeof Chart === "undefined") return;
+      Object.values(playerChartInstances).forEach(ch => ch && ch.destroy());
+      playerChartInstances = {};
+
+      if (!roundHistory || roundHistory.length === 0) return;
+
+      const playerMeta = PLAYERS.find(p => p.id === playerObj.id) || { color: "#d4af37" };
+      const labels = roundHistory.map(h => `جولة ${h.roundId}`);
+      const playerSteps = roundHistory.map(h => h.steps);
+      const leagueAvgSteps = roundHistory.map(h => {
+        const rows = computeRoundRows(h.roundId);
+        const sum = rows.reduce((acc, r) => acc + r.steps, 0);
+        return rows.length ? Math.round(sum / rows.length) : 0;
+      });
+
+      const commonOpts = {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: { usePointStyle: true, boxWidth: 8, padding: 12, color: "#e4e4e7", font: { size: 11 } }
+          },
+          tooltip: {
+            backgroundColor: "#111115",
+            titleColor: "#f3d27a",
+            bodyColor: "#f4f4f6",
+            borderColor: "#27272f",
+            borderWidth: 1,
+            padding: 10,
+            rtl: true
+          }
+        },
+        scales: {
+          x: { grid: { color: "rgba(39, 39, 47, 0.45)" }, ticks: { color: "#a1a1aa" } },
+          y: { grid: { color: "rgba(39, 39, 47, 0.45)" }, ticks: { color: "#a1a1aa" }, beginAtZero: true }
+        }
+      };
+
+      const ctx1 = document.getElementById("playerStepsCompareChart");
+      if (ctx1) {
+        playerChartInstances.steps = new Chart(ctx1, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: `خطوات ${playerObj.name}`,
+                data: playerSteps,
+                backgroundColor: playerMeta.color + "cc",
+                borderColor: playerMeta.color,
+                borderWidth: 1.5,
+                borderRadius: 6
+              },
+              {
+                type: "line",
+                label: "متوسط خطوات الدوري",
+                data: leagueAvgSteps,
+                borderColor: "#a1a1aa",
+                backgroundColor: "#a1a1aa",
+                borderDash: [5, 5],
+                borderWidth: 2,
+                tension: 0.3,
+                pointRadius: 3
+              }
+            ]
+          },
+          options: commonOpts
+        });
+      }
+    }
+
+    // =========================================================
+    // الرسوم البيانية التفاعلية (Chart.js)
+    // =========================================================
+    function renderCharts() {
+      if (typeof Chart === "undefined") return;
+
+      const approvedRounds = getApprovedRoundsList();
+      const labels = approvedRounds.map(r => `جولة ${r.id}`);
+
+      Chart.defaults.color = "#a1a1aa";
+      Chart.defaults.font.family = '"IBM Plex Sans Arabic", sans-serif';
+
+      const cumPointsSeries = {};
+      const cumStepsSeries = {};
+      const weeklyStepsSeries = {};
+
+      PLAYERS.forEach(p => {
+        cumPointsSeries[p.id] = [];
+        cumStepsSeries[p.id] = [];
+        weeklyStepsSeries[p.id] = [];
+      });
+
+      const runningPts = {};
+      const runningSteps = {};
+      PLAYERS.forEach(p => {
+        runningPts[p.id] = 0;
+        runningSteps[p.id] = 0;
+      });
+
+      approvedRounds.forEach(r => {
+        const rows = computeRoundRows(r.id);
+        PLAYERS.forEach(p => {
+          const row = rows.find(x => x.id === p.id);
+          const steps = row ? row.steps : 0;
+          const pts = row ? row.points : 0;
+          runningPts[p.id] += pts;
+          runningSteps[p.id] += steps;
+
+          cumPointsSeries[p.id].push(runningPts[p.id]);
+          cumStepsSeries[p.id].push(runningSteps[p.id]);
+          weeklyStepsSeries[p.id].push(steps);
+        });
+      });
+
+      Object.values(chartInstances).forEach(ch => ch && ch.destroy());
+      chartInstances = {};
+
+      const commonLineOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: { usePointStyle: true, boxWidth: 8, padding: 14, color: "#e4e4e7", font: { size: 11 } }
+          },
+          tooltip: {
+            backgroundColor: "#111115",
+            titleColor: "#f3d27a",
+            bodyColor: "#f4f4f6",
+            borderColor: "#27272f",
+            borderWidth: 1,
+            padding: 10,
+            rtl: true
+          }
+        },
+        scales: {
+          x: { grid: { color: "rgba(39, 39, 47, 0.45)" }, ticks: { color: "#a1a1aa" } },
+          y: { grid: { color: "rgba(39, 39, 47, 0.45)" }, ticks: { color: "#a1a1aa" }, beginAtZero: true }
+        }
+      };
+
+      const ctxPts = document.getElementById("cumulativePointsChart");
+      if (ctxPts) {
+        chartInstances.pts = new Chart(ctxPts, {
+          type: "line",
+          data: {
+            labels,
+            datasets: PLAYERS.map(p => ({
+              label: p.label,
+              data: cumPointsSeries[p.id],
+              borderColor: p.color,
+              backgroundColor: p.color,
+              borderWidth: 2.5,
+              tension: 0.3,
+              pointRadius: 4,
+              pointHoverRadius: 6
+            }))
+          },
+          options: commonLineOptions
+        });
+      }
+
+      const ctxCumSteps = document.getElementById("cumulativeStepsChart");
+      if (ctxCumSteps) {
+        chartInstances.cumSteps = new Chart(ctxCumSteps, {
+          type: "line",
+          data: {
+            labels,
+            datasets: PLAYERS.map(p => ({
+              label: p.label,
+              data: cumStepsSeries[p.id],
+              borderColor: p.color,
+              backgroundColor: p.color,
+              borderWidth: 2.5,
+              tension: 0.3,
+              pointRadius: 4,
+              pointHoverRadius: 6
+            }))
+          },
+          options: commonLineOptions
+        });
+      }
+
+      const ctxWeekly = document.getElementById("weeklyStepsBarChart");
+      if (ctxWeekly) {
+        chartInstances.weekly = new Chart(ctxWeekly, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: PLAYERS.map(p => ({
+              label: p.label,
+              data: weeklyStepsSeries[p.id],
+              backgroundColor: p.color + "cc",
+              borderColor: p.color,
+              borderWidth: 1,
+              borderRadius: 6
+            }))
+          },
+          options: commonLineOptions
+        });
+      }
+
+      const ctxShare = document.getElementById("stepsShareDoughnutChart");
+      if (ctxShare) {
+        const standings = computeOverallStandings();
+        const orderedPlayers = standings.map(st => PLAYERS.find(p => p.id === st.id));
+        chartInstances.share = new Chart(ctxShare, {
+          type: "doughnut",
+          data: {
+            labels: standings.map(st => st.name),
+            datasets: [{
+              data: standings.map(st => st.steps),
+              backgroundColor: orderedPlayers.map(p => p.color + "d9"),
+              borderColor: "#111115",
+              borderWidth: 2,
+              hoverOffset: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "62%",
+            plugins: {
+              legend: {
+                position: "bottom",
+                labels: { usePointStyle: true, boxWidth: 8, padding: 14, color: "#e4e4e7", font: { size: 11 } }
+              },
+              tooltip: {
+                backgroundColor: "#111115",
+                titleColor: "#f3d27a",
+                bodyColor: "#f4f4f6",
+                borderColor: "#27272f",
+                borderWidth: 1,
+                padding: 10,
+                rtl: true,
+                callbacks: {
+                  label: function(ctx) {
+                    const val = ctx.parsed || 0;
+                    const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                    const pct = total > 0 ? ((val / total) * 100).toFixed(1) : "0.0";
+                    return ` ${ctx.label}: ${val.toLocaleString("en-US")} خطوة (${pct}%)`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
     }
 
     // =========================================================
@@ -933,7 +1429,7 @@
       const approvedRounds = getApprovedRoundsList();
       const standings = computeOverallStandings();
 
-      const milestones = [100000, 250000, 500000, 1000000];
+      const milestones = [100000, 200000, 300000, 400000, 500000, 600000, 700000, 800000, 900000, 1000000];
       const runningTotals = {};
       PLAYERS.forEach(p => { runningTotals[p.id] = 0; });
 
@@ -963,11 +1459,33 @@
       if (milestonesGrid) {
         milestonesGrid.innerHTML = milestones.map(m => {
           const winner = milestoneWinners[m];
-          const labelTitle = m === 1000000 ? "حاجز المليون خطوة" : `حاجز ${m.toLocaleString("en-US")}`;
+          const isMillion = m === 1000000;
+
+          if (isMillion) {
+            return `
+              <div class="col-span-full rounded-2xl bg-gradient-to-l from-gold/15 via-obsidian/95 to-gold/10 border-2 ${winner ? 'border-gold gold-glow' : 'border-gold/40'} p-6 sm:p-7 flex flex-col sm:flex-row items-center justify-between gap-4 mt-1">
+                <div class="text-center sm:text-right">
+                  <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold/15 border border-gold/35 text-gold text-xs font-bold mb-2">
+                    <span>المحطة الكبرى</span>
+                  </div>
+                  <h4 class="text-xl sm:text-2xl font-extrabold gold-gradient-text">حاجز المليون خطوة (1,000,000)</h4>
+                  <p class="text-xs text-zinc-400 mt-1">أول متسابق يكسر حاجز المليون خطوة تراكمية في تاريخ الدوري</p>
+                </div>
+
+                <div class="text-center sm:text-left shrink-0 bg-obsidian/80 border border-gold/30 rounded-2xl px-6 py-4 min-w-[200px]">
+                  <div class="text-2xl sm:text-3xl font-extrabold text-white">${winner ? winner.label : "—"}</div>
+                  <div class="text-xs text-gold font-semibold mt-1 num">
+                    ${winner ? `الجولة ${winner.roundId} · ${winner.total.toLocaleString("en-US")} خطوة` : "لم يُكسر بعد · بانتظار الجولات القادمة"}
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
           return `
             <div class="rounded-2xl bg-obsidian/80 border ${winner ? 'border-gold/40' : 'border-borderDark'} p-4 flex flex-col justify-between">
               <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="text-xs font-bold text-gold num">${labelTitle}</span>
+                <span class="text-xs font-bold text-gold num">حاجز ${m.toLocaleString("en-US")}</span>
                 <span class="text-[10px] px-2 py-0.5 rounded-full ${winner ? 'bg-gold/15 text-gold border border-gold/30' : 'bg-surfaceLight text-zinc-500 border border-borderDark'}">
                   ${winner ? `الجولة ${winner.roundId}` : 'لم يُكسر بعد'}
                 </span>
@@ -1045,76 +1563,106 @@
         .map(p => ({ label: p.label, spread: p.best - p.worst }))
         .sort((a, b) => a.spread - b.spread)[0];
 
-      const extremeCards = [
+      const categorizedRecords = [
         {
-          title: "مجموع خطوات المشاركين في الدوري",
-          value: (approvedRounds.length && totalAllParticipantsSteps > 0) ? `${totalAllParticipantsSteps.toLocaleString("en-US")} خطوة` : "—",
-          sub: approvedRounds.length ? `إجمالي خطوات الـ 6 متسابقين عبر ${approvedRounds.length} جولات معتمدة` : "بانتظار الاعتماد"
+          categoryTitle: "أرقام القمة والصدارة الفردية",
+          categorySub: "أعلى الأرقام المسجلة على مستوى المتسابقين",
+          cards: [
+            {
+              title: "جائزة أعلى رقم أسبوعي فردي",
+              value: bestWeek.roundId ? bestWeek.player : "—",
+              sub: bestWeek.roundId ? `${bestWeek.steps.toLocaleString("en-US")} خطوة (الجولة ${bestWeek.roundId})` : "بانتظار الاعتماد"
+            },
+            {
+              title: "الأكثر مجموعاً للخطوات",
+              value: (approvedRounds.length && topTotalStepsPlayer.steps > 0) ? topTotalStepsPlayer.name : "—",
+              sub: (approvedRounds.length && topTotalStepsPlayer.steps > 0) ? `${topTotalStepsPlayer.steps.toLocaleString("en-US")} خطوة إجمالية` : "بانتظار الاعتماد"
+            },
+            {
+              title: "الأعلى في المتوسط اليومي",
+              value: (approvedRounds.length && topDailyAvgPlayer.dailyAvg > 0) ? topDailyAvgPlayer.name : "—",
+              sub: (approvedRounds.length && topDailyAvgPlayer.dailyAvg > 0) ? `${Math.round(topDailyAvgPlayer.dailyAvg).toLocaleString("en-US")} خطوة / يوم` : "بانتظار الاعتماد"
+            },
+            {
+              title: "الأكثر تحقيقاً للصدارة",
+              value: (approvedRounds.length && mostWins.wins > 0) ? mostWins.label : "—",
+              sub: (approvedRounds.length && mostWins.wins > 0) ? `حقق المركز الأول في ${mostWins.wins} جولة` : "بانتظار الاعتماد"
+            }
+          ]
         },
         {
-          title: "جائزة أعلى رقم أسبوعي فردي",
-          value: bestWeek.roundId ? bestWeek.player : "—",
-          sub: bestWeek.roundId ? `${bestWeek.steps.toLocaleString("en-US")} خطوة (الجولة ${bestWeek.roundId})` : "بانتظار الاعتماد"
+          categoryTitle: "تقلبات الجولات والمواجهات المباشرة",
+          categorySub: "أكبر القفزات الأسبوعية وأقوى الجولات تنافساً",
+          cards: [
+            {
+              title: "جائزة أكبر قفزة بين أسبوعين",
+              value: biggestJump.toRound ? biggestJump.player : "—",
+              sub: biggestJump.toRound ? `+${biggestJump.diff.toLocaleString("en-US")} خطوة (من ج${biggestJump.fromRound} إلى ج${biggestJump.toRound})` : "تتطلب جولتين معتمدتين"
+            },
+            {
+              title: "أكبر تراجع بين أسبوعين",
+              value: biggestDrop.toRound ? biggestDrop.player : "—",
+              sub: biggestDrop.toRound ? `-${biggestDrop.diff.toLocaleString("en-US")} خطوة (من ج${biggestDrop.fromRound} إلى ج${biggestDrop.toRound})` : "تتطلب جولتين معتمدتين"
+            },
+            {
+              title: "أكثر جولة اشتعلت فيها المنافسة",
+              value: (closestGapRound.roundId && closestGapRound.gap !== Infinity) ? `الجولة ${closestGapRound.roundId}` : "—",
+              sub: (closestGapRound.roundId && closestGapRound.gap !== Infinity) ? `فارق ${closestGapRound.gap.toLocaleString("en-US")} خطوة بين ${closestGapRound.first} و${closestGapRound.second}` : "بانتظار الاعتماد"
+            },
+            {
+              title: "أكبر اكتساح في الصدارة الأسبوعية",
+              value: widestBlowoutRound.roundId ? `الجولة ${widestBlowoutRound.roundId}` : "—",
+              sub: widestBlowoutRound.roundId ? `${widestBlowoutRound.first} بفارق +${widestBlowoutRound.gap.toLocaleString("en-US")} عن ${widestBlowoutRound.second}` : "بانتظار الاعتماد"
+            }
+          ]
         },
         {
-          title: "الأعلى في المتوسط اليومي",
-          value: (approvedRounds.length && topDailyAvgPlayer.dailyAvg > 0) ? topDailyAvgPlayer.name : "—",
-          sub: (approvedRounds.length && topDailyAvgPlayer.dailyAvg > 0) ? `${Math.round(topDailyAvgPlayer.dailyAvg).toLocaleString("en-US")} خطوة / يوم` : "بانتظار الاعتماد"
-        },
-        {
-          title: "الأكثر تحقيقاً للصدارة",
-          value: (approvedRounds.length && mostWins.wins > 0) ? mostWins.label : "—",
-          sub: (approvedRounds.length && mostWins.wins > 0) ? `حقق المركز الأول في ${mostWins.wins} جولة` : "بانتظار الاعتماد"
-        },
-        {
-          title: "جائزة أكبر قفزة بين أسبوعين",
-          value: biggestJump.toRound ? biggestJump.player : "—",
-          sub: biggestJump.toRound ? `+${biggestJump.diff.toLocaleString("en-US")} خطوة (من ج${biggestJump.fromRound} إلى ج${biggestJump.toRound})` : "تتطلب جولتين معتمدتين"
-        },
-        {
-          title: "أكبر تراجع بين أسبوعين",
-          value: biggestDrop.toRound ? biggestDrop.player : "—",
-          sub: biggestDrop.toRound ? `-${biggestDrop.diff.toLocaleString("en-US")} خطوة (من ج${biggestDrop.fromRound} إلى ج${biggestDrop.toRound})` : "تتطلب جولتين معتمدتين"
-        },
-        {
-          title: "جائزة الأكثر ثباتاً في المستوى",
-          value: (approvedRounds.length >= 2 && mostConsistentRange) ? mostConsistentRange.label : "—",
-          sub: (approvedRounds.length >= 2 && mostConsistentRange) ? `فارق ${mostConsistentRange.spread.toLocaleString("en-US")} خطوة فقط بين أعلى وأقل جولة` : "تتطلب جولتين معتمدتين"
-        },
-        {
-          title: "أكثر جولة اشتعلت فيها المنافسة",
-          value: (closestGapRound.roundId && closestGapRound.gap !== Infinity) ? `الجولة ${closestGapRound.roundId}` : "—",
-          sub: (closestGapRound.roundId && closestGapRound.gap !== Infinity) ? `فارق ${closestGapRound.gap.toLocaleString("en-US")} خطوة بين ${closestGapRound.first} و${closestGapRound.second}` : "بانتظار الاعتماد"
-        },
-        {
-          title: "أكبر اكتساح في الصدارة الأسبوعية",
-          value: widestBlowoutRound.roundId ? `الجولة ${widestBlowoutRound.roundId}` : "—",
-          sub: widestBlowoutRound.roundId ? `${widestBlowoutRound.first} بفارق +${widestBlowoutRound.gap.toLocaleString("en-US")} عن ${widestBlowoutRound.second}` : "بانتظار الاعتماد"
-        },
-        {
-          title: "الأكثر مجموعاً للخطوات",
-          value: (approvedRounds.length && topTotalStepsPlayer.steps > 0) ? topTotalStepsPlayer.name : "—",
-          sub: (approvedRounds.length && topTotalStepsPlayer.steps > 0) ? `${topTotalStepsPlayer.steps.toLocaleString("en-US")} خطوة إجمالية` : "بانتظار الاعتماد"
-        },
-        {
-          title: "ملك المنصات (Top 3)",
-          value: (approvedRounds.length && mostPodiums.podiums > 0) ? mostPodiums.label : "—",
-          sub: (approvedRounds.length && mostPodiums.podiums > 0) ? `${mostPodiums.podiums} منصات من أصل ${approvedRounds.length} جولات` : "بانتظار الاعتماد"
-        },
-        {
-          title: "أقوى جولة جماعية للمجموعة",
-          value: bestTeamWeek.roundId ? `الجولة ${bestTeamWeek.roundId}` : "—",
-          sub: bestTeamWeek.roundId ? `${bestTeamWeek.steps.toLocaleString("en-US")} خطوة لجميع المتسابقين` : "بانتظار الاعتماد"
+          categoryTitle: "الأرقام الجماعية ومنصات التتويج",
+          categorySub: "حصيلة الدوري الكلية والثبات على المنصات",
+          cards: [
+            {
+              title: "مجموع خطوات المشاركين في الدوري",
+              value: (approvedRounds.length && totalAllParticipantsSteps > 0) ? `${totalAllParticipantsSteps.toLocaleString("en-US")} خطوة` : "—",
+              sub: approvedRounds.length ? `إجمالي خطوات الـ 6 متسابقين عبر ${approvedRounds.length} جولات معتمدة` : "بانتظار الاعتماد"
+            },
+            {
+              title: "أقوى جولة جماعية للمجموعة",
+              value: bestTeamWeek.roundId ? `الجولة ${bestTeamWeek.roundId}` : "—",
+              sub: bestTeamWeek.roundId ? `${bestTeamWeek.steps.toLocaleString("en-US")} خطوة لجميع المتسابقين` : "بانتظار الاعتماد"
+            },
+            {
+              title: "ملك المنصات (Top 3)",
+              value: (approvedRounds.length && mostPodiums.podiums > 0) ? mostPodiums.label : "—",
+              sub: (approvedRounds.length && mostPodiums.podiums > 0) ? `${mostPodiums.podiums} منصات من أصل ${approvedRounds.length} جولات` : "بانتظار الاعتماد"
+            },
+            {
+              title: "جائزة الأكثر ثباتاً في المستوى",
+              value: (approvedRounds.length >= 2 && mostConsistentRange) ? mostConsistentRange.label : "—",
+              sub: (approvedRounds.length >= 2 && mostConsistentRange) ? `فارق ${mostConsistentRange.spread.toLocaleString("en-US")} خطوة فقط بين أعلى وأقل جولة` : "تتطلب جولتين معتمدتين"
+            }
+          ]
         }
       ];
 
-      const extremeGrid = document.getElementById("extremeRecordsGrid");
-      if (extremeGrid) {
-        extremeGrid.innerHTML = extremeCards.map(c => `
-          <div class="rounded-2xl bg-obsidian/80 border border-borderDark p-4">
-            <div class="text-xs text-zinc-400">${c.title}</div>
-            <div class="text-base font-bold text-white mt-1 num">${c.value}</div>
-            <div class="text-xs text-gold mt-1 num">${c.sub}</div>
+      const catContainer = document.getElementById("extremeRecordsCategorizedContainer");
+      if (catContainer) {
+        catContainer.innerHTML = categorizedRecords.map(cat => `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between border-b border-borderDark/70 pb-2">
+              <div>
+                <h4 class="text-sm font-bold text-gold-light">${cat.categoryTitle}</h4>
+                <p class="text-[11px] text-zinc-400">${cat.categorySub}</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              ${cat.cards.map(c => `
+                <div class="rounded-2xl bg-obsidian/80 border border-borderDark p-4 hover:border-gold/35 transition">
+                  <div class="text-xs text-zinc-400">${c.title}</div>
+                  <div class="text-base font-bold text-white mt-1.5 num">${c.value}</div>
+                  <div class="text-[11px] text-gold mt-1 num">${c.sub}</div>
+                </div>
+              `).join("")}
+            </div>
           </div>
         `).join("");
       }
@@ -1158,6 +1706,7 @@
       renderRoundsGrid();
       renderPlayersSummary();
       renderRecordsAnalytics();
+      renderCharts();
       renderLastSavedFooter();
     }
 
